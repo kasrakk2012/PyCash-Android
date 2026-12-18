@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "Income": {
+      "title": "Income",
+      "description": "A user income transaction record stored under /users/{userId}/incomes/{incomeId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "amount": { "type": "number", "description": "Positive income amount in the user's base currency (IRR/Toman)." },
+        "description": { "type": "string", "description": "Optional note describing the income source (max 300 chars)." },
+        "date": { "type": "string", "description": "Transaction date formatted as YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "amount", "description", "date", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "A user expense transaction record stored under /users/{userId}/expenses/{expenseId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "amount": { "type": "number", "description": "Positive expense amount." },
+        "category": { "type": "string", "description": "Expense category name (1-60 chars)." },
+        "description": { "type": "string", "description": "Optional description (max 300 chars)." },
+        "date": { "type": "string", "description": "Transaction date formatted as YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "amount", "category", "description", "date", "createdAt", "updatedAt"]
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "A user loan record with monthly installment tracking under /users/{userId}/loans/{loanId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Optional loan name (max 100 chars)." },
+        "amount": { "type": "number", "description": "Total principal loan amount." },
+        "monthlyPayment": { "type": "number", "description": "Monthly installment payment." },
+        "remainingMonths": { "type": "integer", "description": "Remaining installment months (>= 0)." },
+        "interestRate": { "type": "number", "description": "Annual interest rate percentage (0-200)." },
+        "startDate": { "type": "string", "description": "Loan start date formatted as YYYY-MM-DD." },
+        "endDate": { "type": "string", "description": "Estimated payoff date formatted as YYYY-MM-DD." },
+        "status": { "type": "string", "enum": ["active", "completed"], "description": "Loan status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "amount", "monthlyPayment", "remainingMonths", "interestRate", "startDate", "endDate", "status", "createdAt", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A user savings goal stored under /users/{userId}/goals/{goalId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "subject": { "type": "string", "description": "Goal title/subject (1-100 chars)." },
+        "targetAmount": { "type": "number", "description": "Positive target savings amount." },
+        "achieved": { "type": "boolean", "description": "Whether the user has reached this goal." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "subject", "targetAmount", "achieved", "createdAt", "updatedAt"]
+    },
+    "BudgetSettings": {
+      "title": "BudgetSettings",
+      "description": "User monthly budget & base currency preference stored under /users/{userId}/settings/budget.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "monthlyBudget": { "type": "number", "description": "Monthly spending budget cap (>= 0)." },
+        "baseCurrency": { "type": "string", "description": "3-letter uppercase base currency code (e.g. IRR, USD)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "monthlyBudget", "baseCurrency", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/Income" },
+      "description": "Per-user income records."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Per-user expense records."
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/Loan" },
+      "description": "Per-user loan records."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Per-user financial savings goals."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BudgetSettings" },
+      "description": "Per-user budget and currency settings."
+    }
+  }
+}

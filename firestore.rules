@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.size() == 10 && dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidAmount(val) {
+      return (val is int || val is float) && val > 0 && val <= 1000000000000000;
+    }
+
+    function isValidNonNegativeAmount(val) {
+      return (val is int || val is float) && val >= 0 && val <= 1000000000000000;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidIncome(data, userId) {
+      return data.userId == userId &&
+        isValidAmount(data.amount) &&
+        data.description is string && data.description.size() <= 300 &&
+        isValidDateString(data.date) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data, userId) {
+      return data.userId == userId &&
+        isValidAmount(data.amount) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.description is string && data.description.size() <= 300 &&
+        isValidDateString(data.date) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLoan(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() <= 100 &&
+        isValidAmount(data.amount) &&
+        isValidAmount(data.monthlyPayment) &&
+        data.remainingMonths is int && data.remainingMonths >= 0 && data.remainingMonths <= 1200 &&
+        (data.interestRate is int || data.interestRate is float) && data.interestRate >= 0 && data.interestRate <= 200 &&
+        isValidDateString(data.startDate) &&
+        isValidDateString(data.endDate) &&
+        data.status in ['active', 'completed'] &&
+        ((data.remainingMonths == 0 && data.status == 'completed') || (data.remainingMonths > 0 && data.status == 'active')) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGoal(data, userId) {
+      return data.userId == userId &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+        isValidAmount(data.targetAmount) &&
+        data.achieved is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBudgetSettings(data, userId) {
+      return data.userId == userId &&
+        isValidNonNegativeAmount(data.monthlyBudget) &&
+        data.baseCurrency is string && data.baseCurrency.size() == 3 && data.baseCurrency.matches('^[A-Z]{3}$') &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      match /incomes/{incomeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(incomeId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(incomeId) &&
+          incoming().keys().hasAll(['userId', 'amount', 'description', 'date', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'amount', 'description', 'date', 'createdAt', 'updatedAt']) &&
+          isValidIncome(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(incomeId) &&
+          isValidIncome(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'description', 'date', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(incomeId);
+      }
+
+      match /expenses/{expenseId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(expenseId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(expenseId) &&
+          incoming().keys().hasAll(['userId', 'amount', 'category', 'description', 'date', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'amount', 'category', 'description', 'date', 'createdAt', 'updatedAt']) &&
+          isValidExpense(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'category', 'description', 'date', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /loans/{loanId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(loanId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(loanId) &&
+          incoming().keys().hasAll(['userId', 'name', 'amount', 'monthlyPayment', 'remainingMonths', 'interestRate', 'startDate', 'endDate', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'amount', 'monthlyPayment', 'remainingMonths', 'interestRate', 'startDate', 'endDate', 'status', 'createdAt', 'updatedAt']) &&
+          isValidLoan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(loanId) &&
+          isValidLoan(incoming(), userId) &&
+          existing().status == 'active' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'amount', 'monthlyPayment', 'remainingMonths', 'interestRate', 'endDate', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(loanId);
+      }
+
+      match /goals/{goalId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(goalId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(goalId) &&
+          incoming().keys().hasAll(['userId', 'subject', 'targetAmount', 'achieved', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'subject', 'targetAmount', 'achieved', 'createdAt', 'updatedAt']) &&
+          isValidGoal(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(goalId) &&
+          isValidGoal(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'targetAmount', 'achieved', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /settings/{settingId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(settingId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(settingId) &&
+          incoming().keys().hasAll(['userId', 'monthlyBudget', 'baseCurrency', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'monthlyBudget', 'baseCurrency', 'createdAt', 'updatedAt']) &&
+          isValidBudgetSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(settingId) &&
+          isValidBudgetSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['monthlyBudget', 'baseCurrency', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+    }
+  }
+}

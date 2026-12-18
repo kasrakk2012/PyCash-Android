@@ -1,0 +1,6 @@
+{
+  "name": "PyCash",
+  "description": "Personal finance manager with income, expense, and loan tracking, interactive charts, live currency rates, savings goals, financial personality analysis, multilingual UI (Persian, English, Chinese), and an AI financial assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
